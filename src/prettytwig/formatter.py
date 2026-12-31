@@ -15,7 +15,7 @@ from collections.abc import Callable
 from typing import TypeVar
 
 from prettytwig.isolate import isolate, restore
-from prettytwig.lint import LintDiagnostic, lint_file
+from prettytwig.lint import LintDiagnostic, has_raw_html_directive, lint_file
 from prettytwig.parsing import TwigSyntaxError, parse
 from prettytwig.printer import print_file
 from prettytwig.rewrites import is_placeholder_comment, rewrite_tree
@@ -86,7 +86,7 @@ def _format(source: str, settings: Settings, twig_version: float, *, is_html: bo
 
     text = _format_parsed(source, settings, twig_version, file=file)
     diagnostics: tuple[LintDiagnostic, ...] = ()
-    if settings.lint_raw_html != "off":
+    if settings.lint_raw_html != "off" or has_raw_html_directive(text):
         lint_target = parse(text, settings=settings, is_html=is_html) if text != source else file
         diagnostics = lint_file(lint_target, settings)
     return FormatResult(text, (), diagnostics)
