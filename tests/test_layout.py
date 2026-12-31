@@ -310,6 +310,8 @@ def test_trailing_comma_preserve_ignore_inline_and_fill_twig_attr() -> None:
     ig_src = "<div>\n{# prettytwig-ignore #}\nHello   {{  a|b  }}   world\n</div>\n"
     out_ig = stable(ig_src)
     assert "Hello   {{  a|b  }}   world" in out_ig
+    stable("<article>\n    text {# prettytwig-ignore #} more {% trans %}\n</article>\n")
+    stable("{% if ok %}\n    {# prettytwig-ignore-start #}  <span>hi</span>\n{% endif %}\n")
 
     # Compact inline Twig block boundary stays idempotent across lengths.
     for pad_len in range(15, 26):
@@ -323,3 +325,16 @@ def test_trailing_comma_preserve_ignore_inline_and_fill_twig_attr() -> None:
         fill_cfg,
     )
     assert out_fill.startswith("<article{{ attributes }}\n")
+
+    # Standalone Twig tags and comments next to long prose stay idempotent even when prose wraps.
+    prose_tag = (
+        "<div>\n"
+        "    Some very long prose text exceeding the narrow line width before a tag {% trans %}\n"
+        "    One item {% plural count %} {{ count }} items {# trailing note #}\n"
+        "</div>\n"
+    )
+    stable(prose_tag, Settings().with_values({"max_line_length": 40}))
+    stable(
+        "<p>Long text before <span>inline</span> {% if flag %}yes{% endif %} trailing words here</p>\n",
+        Settings().with_values({"max_line_length": 35}),
+    )

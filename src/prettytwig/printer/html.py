@@ -183,7 +183,7 @@ class Html(Tags):
                     s_off = payload.start
                     e_payload = entries[end][1]
                     e_off = _entry_end_offset(e_payload)
-                    parts.append(self.literal_multiline(self.file.source[s_off:e_off]))
+                    parts.append(self.literal_multiline(self.file.source[s_off:e_off].rstrip(" \t\r\n")))
                     prev_kind = "block"
                     prev_node = e_payload if isinstance(e_payload, Node) else None
                     i = end + 1
@@ -202,7 +202,7 @@ class Html(Tags):
                             assert isinstance(npay, list)
                             s_off = npay[0][0].start
                             e_off = npay[-1][0].end
-                            raw = self.file.source[s_off:e_off].strip("\r\n")
+                            raw = self.file.source[s_off:e_off].rstrip(" \t\r\n").lstrip("\r\n")
                             nl_pos = raw.find("\n")
                             cr_pos = raw.find("\r")
                             if nl_pos < 0 and cr_pos < 0:
@@ -336,27 +336,17 @@ class Html(Tags):
             return True
         if ntype in ("html_open_tag", "html_close_tag"):
             return node.tag not in INLINE_HTML_ELEMENTS
-        if ntype == "twig_comment":
-            if self.ignore_marker(node) is not None:
-                return True
-            if has_open_run and not had_newline:
-                return False
+        if ntype in ("twig_comment", "twig_tag"):
             return True
-        if ntype in ("twig_block", "twig_tag"):
-            # Only treat a Twig block/tag as inline when structurally sitting inside a prose/inline
-            # run (with non-whitespace text or inline HTML tag adjacent, not a standalone {{ ... }}),
-            # and for twig_block only when its body is short simple inline content that will not wrap.
-            if ntype == "twig_block":
-                if not _is_compact_inline_twig_block(node):
-                    return True
-                if has_open_run and not had_blank and _prev_sibling_is_prose_or_inline_tag(siblings, idx):
-                    return False
-                if not has_open_run and _next_is_same_line_prose_or_inline_tag(siblings, idx):
-                    return False
+        if ntype == "twig_block":
+            # Only treat a Twig block as inline when structurally compact and sitting inside a
+            # prose/inline run without a blank-line break (never depending on single-newline
+            # placement, which Fill line wrapping can introduce on pass 1).
+            if not _is_compact_inline_twig_block(node):
                 return True
-            if has_open_run and not had_newline and _prev_sibling_is_prose_or_inline_tag(siblings, idx):
+            if has_open_run and not had_blank and _prev_sibling_is_prose_or_inline_tag(siblings, idx):
                 return False
-            if not has_open_run and _next_is_same_line_prose_or_inline_tag(siblings, idx):
+            if not has_open_run and _next_is_prose_or_inline_no_blank(siblings, idx):
                 return False
             return True
         # A standalone `twig_print` separated by newlines from siblings acts as a block line
@@ -763,9 +753,11 @@ def _prev_sibling_is_prose_or_inline_tag(siblings: Sequence[Node], idx: int) -> 
     while j >= 0:
         prev = siblings[j]
         if prev.type == "text":
-            if (prev.text or "").strip():
+            txt = prev.text or ""
+            if txt.strip():
                 return True
-            if "\n" in (prev.text or "") or "\r" in (prev.text or ""):
+            nl = txt.count("\n") + txt.count("\r") - txt.count("\r\n")
+            if nl >= 2:
                 return False
             j -= 1
             continue
@@ -773,19 +765,23 @@ def _prev_sibling_is_prose_or_inline_tag(siblings: Sequence[Node], idx: int) -> 
     return False
 
 
-def _next_is_same_line_prose_or_inline_tag(siblings: Sequence[Node], idx: int) -> bool:
-    if idx + 1 >= len(siblings):
-        return False
-    nxt = siblings[idx + 1]
-    if nxt.type == "text":
-        txt = nxt.text or ""
-        if not txt:
-            return False
-        first_nl = txt.find("\n")
-        first_cr = txt.find("\r")
-        cut = min(x for x in (first_nl, first_cr, len(txt)) if x >= 0)
-        return bool(txt[:cut].strip())
-    return nxt.type == "html_element" and nxt.tag in INLINE_HTML_ELEMENTS and not nxt.has_flag(FLAG_FOREIGN)
+def _next_is_prose_or_inline_no_blank(siblings: Sequence[Node], idx: int) -> bool:
+    j = idx + 1
+    n = len(siblings)
+    while j < n:
+        nxt = siblings[j]
+        if nxt.type == "text":
+            txt = nxt.text or ""
+            lead = txt[: len(txt) - len(txt.lstrip(" \t\r\n"))]
+            nl = lead.count("\n") + lead.count("\r") - lead.count("\r\n")
+            if nl >= 2:
+                return False
+            if txt.strip():
+                return True
+            j += 1
+            continue
+        return nxt.type == "html_element" and nxt.tag in INLINE_HTML_ELEMENTS and not nxt.has_flag(FLAG_FOREIGN)
+    return False
 
 
 def _is_directive(node: Node) -> bool:
