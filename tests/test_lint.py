@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import pytest
@@ -96,12 +97,24 @@ def test_raw_html_lint_cli_and_overrides(tmp_path: Path, capsys: pytest.CaptureF
     ok = ok_dir / "legacy.html.twig"
     ok.write_text("<div>{{ title }}</div>\n", encoding="utf-8", newline="\n")
 
-    # `lint` flags only <div> in card.html.twig
+    # `lint` flags only <div> in card.html.twig, and respects `lint_raw_html = "off"` override on allowed/
     assert main(["lint", str(bad)]) == 1
     err = capsys.readouterr().err
     assert "[raw-html]" in err
     assert "'<div>'" in err
     assert "twig:Card" not in err
+
+    assert main(["lint", str(ok)]) == 0
+    assert capsys.readouterr().err == ""
+
+    assert main(["lint", str(tmp_path)]) == 1
+    tree_err = capsys.readouterr().err
+    assert "card.html.twig" in tree_err
+    assert "legacy.html.twig" not in tree_err
+
+    # Explicit CLI override still forces lint on an excluded folder.
+    assert main(["lint", "-o", "lint_raw_html=error", str(ok)]) == 1
+    assert "legacy.html.twig" in capsys.readouterr().err
 
     # `check` also exits 1 under lint_raw_html = "error" even when formatting is clean
     assert main(["format", str(bad)]) == 1
@@ -115,6 +128,64 @@ def test_raw_html_lint_cli_and_overrides(tmp_path: Path, capsys: pytest.CaptureF
     # `warn` mode reports diagnostics but returns 0 when formatting is clean
     assert main(["check", "-o", "lint_raw_html=warn", str(bad)]) == 0
     assert "[raw-html]" in capsys.readouterr().err
+
+
+def test_raw_html_lint_opt_in_specific_folders(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".prettytwig.toml").write_text(
+        'preset = "default"\n'
+        "\n"
+        "[[overrides]]\n"
+        'files = ["emails/**", "components/**"]\n'
+        'exclude_files = ["components/legacy/**"]\n'
+        'lint_raw_html = "error"\n',
+        encoding="utf-8",
+    )
+    emails = tmp_path / "emails"
+    components = tmp_path / "components"
+    legacy = components / "legacy"
+    pages = tmp_path / "pages"
+    for d in (emails, components, legacy, pages):
+        d.mkdir(parents=True)
+
+    (emails / "welcome.html.twig").write_text("<div>email</div>\n", encoding="utf-8", newline="\n")
+    (components / "btn.html.twig").write_text("<button>ok</button>\n", encoding="utf-8", newline="\n")
+    (legacy / "old.html.twig").write_text("<div>legacy</div>\n", encoding="utf-8", newline="\n")
+    (pages / "home.html.twig").write_text("<div>page</div>\n", encoding="utf-8", newline="\n")
+
+    # Linting the whole tree flags ONLY emails/ and non-legacy components/.
+    assert main(["lint", str(tmp_path)]) == 1
+    err = capsys.readouterr().err
+    assert "welcome.html.twig" in err
+    assert "btn.html.twig" in err
+    assert "old.html.twig" not in err
+    assert "home.html.twig" not in err
+
+    # Linting only pages/ or components/legacy/ passes cleanly.
+    assert main(["lint", str(pages)]) == 0
+    assert main(["lint", str(legacy)]) == 0
+    assert capsys.readouterr().err == ""
+
+    # Stdin with --stdin-filepath honors the same folder overrides.
+    monkeypatch.setattr("sys.stdin", io.StringIO("<div>hi</div>\n"))
+    assert main(["lint", "--stdin-filepath", str(pages / "about.html.twig"), "-"]) == 0
+    assert capsys.readouterr().err == ""
+
+    monkeypatch.setattr("sys.stdin", io.StringIO("<div>hi</div>\n"))
+    assert main(["lint", "--stdin-filepath", str(emails / "reset.html.twig"), "-"]) == 1
+    assert "[raw-html]" in capsys.readouterr().err
+
+    # A config that never mentions lint_raw_html still defaults `prettytwig lint` to "error".
+    no_lint_cfg = tmp_path / "other_project"
+    no_lint_cfg.mkdir()
+    (no_lint_cfg / ".prettytwig.toml").write_text('preset = "symfony"\n', encoding="utf-8")
+    f = no_lint_cfg / "page.html.twig"
+    f.write_text("<div>hi</div>\n", encoding="utf-8", newline="\n")
+    assert main(["lint", str(no_lint_cfg)]) == 1
+    assert "[raw-html]" in capsys.readouterr().err
+    assert main(["lint", "-o", "lint_raw_html=off", str(no_lint_cfg)]) == 0
+    assert capsys.readouterr().err == ""
 
 
 def test_raw_html_lint_edge_cases() -> None:

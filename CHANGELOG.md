@@ -2,6 +2,14 @@
 
 Each release's section becomes the body of its GitHub release.
 
+## [1.0.1] - 2026-12-30
+
+- `prettytwig lint` now respects per-folder `[[overrides]]` and explicit
+  `lint_raw_html` settings in `.prettytwig.toml` / `pyproject.toml` (and
+  `-o lint_raw_html=...` on the CLI) when linting a parent directory or
+  stdin, defaulting `"off"` to `"error"` only when `lint_raw_html` is not
+  configured anywhere.
+
 ## [1.0.0] - 2026-12-30
 
 The first release: an opinionated, fully configurable formatter for Twig
