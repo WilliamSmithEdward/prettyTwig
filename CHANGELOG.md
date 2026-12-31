@@ -2,6 +2,20 @@
 
 Each release's section becomes the body of its GitHub release.
 
+## [1.1.0] - 2026-12-30
+
+- Added per-template opt-in raw-HTML lint directives:
+  `{# prettytwig-no-raw-html #}` (and alias `{# prettytwig-no-raw-html-file #}`)
+  for whole-file enforcement and `{# prettytwig-no-raw-html-start #}` ...
+  `{# prettytwig-no-raw-html-end #}` for region enforcement, each defaulting
+  to `"error"` and accepting optional `: warn` or `: error`. Active across
+  `format`, `check`, `diff`, `lint`, stdin, and the Python API even when
+  `lint_raw_html = "off"` in config, while honoring `lint_raw_html_allow`
+  and `{# prettytwig-allow-raw-html* #}` suppressions.
+- Added `severity` (`"warn"` or `"error"`) to `LintDiagnostic`.
+- Added `AgentImplementation.md`, a drop-in adoption guide for AI coding
+  agents integrating `prettytwig` into downstream Twig repositories.
+
 ## [1.0.1] - 2026-12-30
 
 - `prettytwig lint` now respects per-folder `[[overrides]]` and explicit

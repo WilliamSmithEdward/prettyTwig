@@ -44,7 +44,7 @@ prettytwig init
 | `format` | `--write` | Rewrite files in place |
 | `check` | `--check` | Exit 1 if any file would change |
 | `diff` | `--diff` | Print a unified diff, change nothing |
-| `lint` | (none) | Run enabled lint checks (honors `lint_raw_html` and `[[overrides]]`; defaults to `"error"` when unconfigured) |
+| `lint` | (none) | Run enabled lint checks (honors `lint_raw_html`, `[[overrides]]`, and `{# prettytwig-no-raw-html #}`; defaults to `"error"` when unconfigured) |
 | `config` | (none) | Print the effective resolved settings for a file or folder |
 | `init` | (none) | Write a starter `.prettytwig.toml` file |
 | (none) | (none) | Print the formatted file to stdout |
@@ -193,6 +193,16 @@ corresponding canonicalization in `verify.py`.
 | --- | --- | --- |
 | `lint_raw_html` | `off`: do not report raw HTML in templates | `warn` (report to stderr and `FormatResult.diagnostics`), `error` (report and exit 1) |
 | `lint_raw_html_allow` | `[]`: when `lint_raw_html` is enabled, flag any raw HTML tag, comment, doctype, or CDATA | list of case-insensitive glob patterns for allowed HTML tags or kinds (e.g. `["twig:*", "br", "strong", "comment"]`) |
+
+Per-template opt-in directives (active even when `lint_raw_html = "off"` in
+config, across `format`, `check`, `diff`, `lint`, stdin, and the Python API):
+
+- `{# prettytwig-no-raw-html #}` (or `{# prettytwig-no-raw-html-file #}`)
+  enables raw HTML diagnostics across the whole template (defaults to
+  `"error"`; accepts optional `: warn` or `: error`).
+- `{# prettytwig-no-raw-html-start #}` ...
+  `{# prettytwig-no-raw-html-end #}` enables raw HTML diagnostics across a
+  region (defaults to `"error"`; accepts optional `: warn` or `: error`).
 
 Selective suppression inside a template:
 

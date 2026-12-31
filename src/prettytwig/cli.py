@@ -31,7 +31,7 @@ from prettytwig import __version__, config, ignore, project
 from prettytwig.config import find_config, lint_raw_html_configured, settings_for
 from prettytwig.formatter import FormattingError, format_details
 from prettytwig.ignore import Ignorer, is_html_template
-from prettytwig.lint import LintDiagnostic, lint_source
+from prettytwig.lint import LintDiagnostic, has_raw_html_directive, lint_source
 from prettytwig.parsing import TwigSyntaxError
 from prettytwig.project import composer_targets, twig_version_for
 from prettytwig.settings import PRESETS, Settings, SettingsError
@@ -209,10 +209,10 @@ def _format_text(text: str, path: Path, settings: Settings) -> tuple[str, tuple[
     return bom + formatted, result.diagnostics
 
 
-def _emit_diagnostics(path: Path, diagnostics: tuple[LintDiagnostic, ...], settings: Settings) -> int:
+def _emit_diagnostics(path: Path, diagnostics: tuple[LintDiagnostic, ...]) -> int:
     for diag in diagnostics:
         print(diag.format(str(path)), file=sys.stderr)
-    if diagnostics and settings.lint_raw_html == "error":
+    if any(diag.severity == "error" for diag in diagnostics):
         return 1
     return 0
 
@@ -232,22 +232,25 @@ def _run_stdin(options: _Options, mode: str = "stdout") -> int:
         return 0
     if mode == "lint":
         effective = settings
+        source = text.lstrip(_BOM)
         if effective.lint_raw_html == "off":
             if lint_raw_html_configured(path, options.overrides, options.config):
-                return 0
-            effective = dataclasses.replace(effective, lint_raw_html="error")
+                if not has_raw_html_directive(source):
+                    return 0
+            else:
+                effective = dataclasses.replace(effective, lint_raw_html="error")
         try:
-            diagnostics = lint_source(text.lstrip(_BOM), effective)
+            diagnostics = lint_source(source, effective)
         except TwigSyntaxError as error:
             print(f"{path}: {error}", file=sys.stderr)
             return 2
-        return _emit_diagnostics(path, diagnostics, effective)
+        return _emit_diagnostics(path, diagnostics)
     try:
         formatted, diagnostics = _format_text(text, path, settings)
     except (TwigSyntaxError, FormattingError, SettingsError) as error:
         print(f"{path}: {error}; not formatted", file=sys.stderr)
         return 2
-    lint_status = _emit_diagnostics(path, diagnostics, settings)
+    lint_status = _emit_diagnostics(path, diagnostics)
     if mode in ("stdout", "write"):
         sys.stdout.write(formatted.lstrip(_BOM))
         return lint_status
@@ -273,12 +276,6 @@ def _run(path: Path, mode: str, options: _Options) -> int:
     except SettingsError as error:
         print(f"prettytwig: {error}", file=sys.stderr)
         return 2
-    if (
-        mode == "lint"
-        and settings.lint_raw_html == "off"
-        and lint_raw_html_configured(path, options.overrides, options.config)
-    ):
-        return 0
     try:
         with path.open(encoding="utf-8", newline="") as handle:
             original = handle.read()
@@ -288,14 +285,19 @@ def _run(path: Path, mode: str, options: _Options) -> int:
 
     if mode == "lint":
         effective = settings
+        source = original.lstrip(_BOM)
         if effective.lint_raw_html == "off":
-            effective = dataclasses.replace(effective, lint_raw_html="error")
+            if lint_raw_html_configured(path, options.overrides, options.config):
+                if not has_raw_html_directive(source):
+                    return 0
+            else:
+                effective = dataclasses.replace(effective, lint_raw_html="error")
         try:
-            diagnostics = lint_source(original.lstrip(_BOM), effective)
+            diagnostics = lint_source(source, effective)
         except TwigSyntaxError as error:
             print(f"{path}: {error}", file=sys.stderr)
             return 2
-        return _emit_diagnostics(path, diagnostics, effective)
+        return _emit_diagnostics(path, diagnostics)
 
     try:
         formatted, diagnostics = _format_text(original, path, settings)
@@ -306,7 +308,7 @@ def _run(path: Path, mode: str, options: _Options) -> int:
         print(f"{path}: not formatted: {error}", file=sys.stderr)
         return 2
 
-    lint_status = _emit_diagnostics(path, diagnostics, settings)
+    lint_status = _emit_diagnostics(path, diagnostics)
 
     if mode == "stdout":
         sys.stdout.write(formatted.lstrip(_BOM))

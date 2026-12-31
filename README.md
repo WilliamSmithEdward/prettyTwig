@@ -191,6 +191,9 @@ html_formatting = "preserve"
 
 Every setting, its default, and its alternatives are documented in
 [DESIGN.md](https://github.com/WilliamSmithEdward/prettyTwig/blob/main/DESIGN.md).
+For a step-by-step adoption guide tailored for AI coding agents integrating
+`prettytwig` into another repository, see
+[AgentImplementation.md](https://github.com/WilliamSmithEdward/prettyTwig/blob/main/AgentImplementation.md).
 
 ## Skipping files and code
 
@@ -207,8 +210,17 @@ HTML element as written, and `{# prettytwig-ignore-start #}` ...
 
 ## Optional raw-HTML lint
 
-Set `lint_raw_html = "warn"` or `"error"` (or run `prettytwig lint`) to flag
-any raw HTML inside Twig templates. Suppress selectively with:
+Set `lint_raw_html = "warn"` or `"error"`, run `prettytwig lint`, or opt
+individual templates in with comment directives to flag any raw HTML inside
+Twig templates:
+
+- `{# prettytwig-no-raw-html #}` (or `{# prettytwig-no-raw-html-file #}`)
+  enforces no raw HTML across that template even when `lint_raw_html = "off"`
+  in config (defaults to `"error"`; accepts optional `: warn` or `: error`);
+- `{# prettytwig-no-raw-html-start #}` ... `{# prettytwig-no-raw-html-end #}`
+  enforces no raw HTML inside a region (also accepts `: warn` or `: error`).
+
+Suppress selectively with:
 
 - `{# prettytwig-allow-raw-html #}` or `{# prettytwig-allow-raw-html: br, strong #}`
   for the next element or block (or at the end of a line for that line);

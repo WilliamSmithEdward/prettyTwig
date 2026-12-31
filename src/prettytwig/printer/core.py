@@ -285,4 +285,6 @@ def _reflowable_comment_line(line: str) -> bool:
         return False
     if stripped.upper().startswith(("TODO", "FIXME", "NOTE:", "XXX", "@")):
         return False
+    if stripped.lower().startswith("prettytwig-"):
+        return False
     return True
