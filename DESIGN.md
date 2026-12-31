@@ -44,7 +44,7 @@ prettytwig init
 | `format` | `--write` | Rewrite files in place |
 | `check` | `--check` | Exit 1 if any file would change |
 | `diff` | `--diff` | Print a unified diff, change nothing |
-| `lint` | (none) | Run enabled lint checks (defaults `lint_raw_html` to `"error"` when off) |
+| `lint` | (none) | Run enabled lint checks (honors `lint_raw_html` and `[[overrides]]`; defaults to `"error"` when unconfigured) |
 | `config` | (none) | Print the effective resolved settings for a file or folder |
 | `init` | (none) | Write a starter `.prettytwig.toml` file |
 | (none) | (none) | Print the formatted file to stdout |

@@ -28,7 +28,7 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from prettytwig import __version__, config, ignore, project
-from prettytwig.config import find_config, settings_for
+from prettytwig.config import find_config, lint_raw_html_configured, settings_for
 from prettytwig.formatter import FormattingError, format_details
 from prettytwig.ignore import Ignorer, is_html_template
 from prettytwig.lint import LintDiagnostic, lint_source
@@ -233,6 +233,8 @@ def _run_stdin(options: _Options, mode: str = "stdout") -> int:
     if mode == "lint":
         effective = settings
         if effective.lint_raw_html == "off":
+            if lint_raw_html_configured(path, options.overrides, options.config):
+                return 0
             effective = dataclasses.replace(effective, lint_raw_html="error")
         try:
             diagnostics = lint_source(text.lstrip(_BOM), effective)
@@ -271,6 +273,12 @@ def _run(path: Path, mode: str, options: _Options) -> int:
     except SettingsError as error:
         print(f"prettytwig: {error}", file=sys.stderr)
         return 2
+    if (
+        mode == "lint"
+        and settings.lint_raw_html == "off"
+        and lint_raw_html_configured(path, options.overrides, options.config)
+    ):
+        return 0
     try:
         with path.open(encoding="utf-8", newline="") as handle:
             original = handle.read()

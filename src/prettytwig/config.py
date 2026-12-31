@@ -96,6 +96,32 @@ def settings_for(
     return settings
 
 
+def lint_raw_html_configured(
+    path: Path,
+    overrides: Mapping[str, object] | None = None,
+    config_file: Path | None = None,
+) -> bool:
+    """Whether ``lint_raw_html`` is explicitly configured for ``path`` via CLI or active config."""
+    if overrides and any(k.replace("-", "_") == "lint_raw_html" for k in overrides):
+        return True
+    is_dir = path.is_dir()
+    resolved = _resolve_dir(path) if is_dir else (_resolve_dir(path.parent) / path.name)
+    directory = resolved if is_dir else resolved.parent
+
+    doc: ConfigDocument | None = None
+    if config_file is not None:
+        doc = read_config(config_file.resolve())
+    else:
+        found = find_config(directory)
+        if found is not None:
+            doc = read_config(found)
+    if doc is None:
+        return False
+    if any(k.replace("-", "_") == "lint_raw_html" for k in doc.values):
+        return True
+    return any("lint_raw_html" in entry.values for entry in doc.overrides)
+
+
 @cache
 def find_config(directory: Path) -> Path | None:
     """Nearest config file at or above ``directory``."""
@@ -420,6 +446,7 @@ __all__ = [
     "editorconfig_values",
     "find_config",
     "glob_match",
+    "lint_raw_html_configured",
     "read_config",
     "settings_for",
 ]

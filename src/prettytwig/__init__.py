@@ -8,7 +8,7 @@ from prettytwig.lint import LintDiagnostic, lint_source
 from prettytwig.parsing import TwigSyntaxError
 from prettytwig.settings import PRESETS, Settings, SettingsError
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 __all__ = [
     "PRESETS",

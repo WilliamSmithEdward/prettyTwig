@@ -99,11 +99,12 @@ prettytwig init
 
 `format` rewrites files in place, `check` exits 1 when any file would
 change, `diff` prints a unified diff, and `lint` runs enabled lint checks
-(defaulting `lint_raw_html` to `"error"` when off). `--write`, `--check`,
-and `--diff` are aliases. Given one file and no command, the formatted file
-goes to stdout; `-` reads stdin (supporting stdout, `check`, `diff`, and
-`lint`), with `--stdin-filepath` naming the path whose settings and
-template type apply.
+(honoring `lint_raw_html` and per-folder `[[overrides]]` in config, and
+defaulting to `"error"` when `lint_raw_html` is not configured). `--write`,
+`--check`, and `--diff` are aliases. Given one file and no command, the
+formatted file goes to stdout; `-` reads stdin (supporting stdout, `check`,
+`diff`, and `lint`), with `--stdin-filepath` naming the path whose settings
+and template type apply.
 
 A target can be a Twig file (`.twig` or configured extensions), a folder, or
 a `composer.json` (discovering conventional project template directories).
