@@ -1,0 +1,9 @@
+{% cache using key 'news' %}
+    {% set entries = craft.entries().section('news').limit(10).all() %}
+    {% switch entry.type.handle %}
+        {% case 'article' %}
+            <p>{{ "Hello #{entry.title}!" }}</p>
+        {% default %}
+            <p>{{ entry.title|default('Untitled') }}</p>
+    {% endswitch %}
+{% endcache %}

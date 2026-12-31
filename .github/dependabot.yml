@@ -1,0 +1,58 @@
+# Dependabot keeps the pinned tools protected against known vulnerabilities:
+# the workflows' actions (each pinned to a commit with its release named in a
+# comment), the development tools pyproject.toml pins exactly, and the
+# hash-locked tools in .github/requirements. Each entry sets
+# open-pull-requests-limit: 0 (vulnerability-only mode) with a 7-day cooldown
+# configured for routine updates. prettytwig has no third-party runtime
+# dependencies. The YARA-X engine and the YARA Forge rules are release
+# downloads Dependabot cannot follow; update-yara-rules.yml proposes those.
+# GitHub refuses Dependabot's image updates, so update-images.yml proposes
+# new ClamAV and Semgrep images.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+      exclude: [pyopenvba, pyofficeeditor, pyprettyvba, vba-reference, pyvbaanalysis, pyvbaharness, xlide-mcp]
+    versioning-strategy: increase-if-necessary
+    commit-message:
+      prefix: deps
+    groups:
+      dev-tools:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # The build, test, fuzz, and workflow-audit locks the workflows install,
+  # hash-locked in .github/requirements.
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 0
+    cooldown:
+      default-days: 7
+      exclude: [pyopenvba, pyofficeeditor, pyprettyvba, vba-reference, pyvbaanalysis, pyvbaharness, xlide-mcp]
+    commit-message:
+      prefix: ci
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

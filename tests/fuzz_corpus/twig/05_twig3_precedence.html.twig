@@ -1,0 +1,7 @@
+{% props title = 'Hi', items = [] %}
+{% set a = [1, ...items] %}
+{% set b = {title, ...extra} %}
+{% set c = items|filter(x => x is not null)|map((x, i) => "#{i}:#{x}") %}
+{% if not (a == b) and (x ?? (y + z)) %}
+    <span>{{ (-1)|abs }}</span><span>{{ 1..5|join(',') }}</span>
+{% endif %}

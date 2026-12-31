@@ -1,0 +1,10 @@
+{# Real-world OSS edge cases found across Symfony, Drupal, Craft CMS, Shopware, Sylius, and Twig fixtures #}
+{{ form_widget(form.save, {label: 'save', attr: {class: 'btn btn-primary'}}) }}
+{{ include('part.html.twig', {post: post}, with_context: false, ignore_missing: true) }}
+{{ (paginator.items|last).publishedAt|default('now')|date('r', timezone: 'GMT') }}
+{{ items.previous.text|default('Prev')|replace({'\u2039': ''}) }}
+<style>{% block style %}{{ source('@email/main.css') }}{% endblock %}</style>
+<pre><code>[[activeJob.job]]</code></pre>
+<input class="text{% if err %} error{% endif %}" readonly{% if readOnly %} disabled{% endif %}>
+{% macro tag(name, ...attrs) %}<{{ name }}>{{ obj.(prop) }}</{{ name }}>{% endmacro %}
+{% if [1, 2, 3] has some v => 0 == v % 2 and 1 is same as 1 %}<p>{{ "foo #{"bar #{baz}"}" }}</p>{% endif %}

@@ -1,0 +1,15 @@
+{% extends "base.html.twig" %}
+{% import "macros.html.twig" as ui %}
+
+{% block content %}
+    {# order card #}
+    {% set cfg = {'host': "localhost", 'port': 3306,} %}
+    <section class='card' id="main" {% if active %}data-active="true"{% endif %}>
+        <h1>{{ title|trim|upper }}</h1>
+        {% if (ok AND count > 0) %}
+            <p>View <a href='{{ path("show", {id: order.id}) }}'>#{{ order.id }}</a>.</p>
+        {% else %}
+            <p>Empty</p>
+        {% endif %}
+    </section>
+{% endblock content %}

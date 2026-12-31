@@ -1,0 +1,17 @@
+# Test tooling for the CI and Publish test gates, pinned with hashes so a run
+# installs exactly what was reviewed. The package itself has no third-party
+# runtime dependencies and installs afterwards with --no-deps
+# --no-build-isolation, so hatchling and editables come from this lock too.
+# The tool versions match the dev extra in pyproject.toml.
+# Compiled for the oldest Python the test matrix runs, so one lock serves
+# 3.11 to 3.14:
+#   uv pip compile test.in --universal --generate-hashes --python-version 3.11 -o test.txt
+pytest==9.2.0
+hypothesis==6.179.0
+ruff==0.17.8
+mypy==2.5.0
+hatchling==1.32.4
+editables==0.6
+# Keep Windows-only compatibility dependencies explicit and unconditional so
+# a Linux lock rebuild never drops them from this shared hash lock.
+colorama==0.4.6
